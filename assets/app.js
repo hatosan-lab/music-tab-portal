@@ -72,7 +72,7 @@ const songList=(key,base,{init,lazy,closed}={})=>{
    sc.some(s=>s.releases.length)&&sel("release","収録作品",all(uniq(sc.flatMap(rels)))),
    sc.some(s=>s.fd||s.year)&&sel("year",sc.every(s=>s.artist===U)?"初出年":"初出・リリース年",all(uniq(sc.map(yearOf).filter(Boolean)).sort((a,b)=>b-a))),
    sc.some(s=>s.artist===U)&&sel("sync","同期音源",[["","すべて"],["yes","あり"],["no","なし"]])];
-  grid.replaceChildren(...ctl.filter(Boolean),...[aooo&&h("p",{class:"note fnote"},"条件を複数選ぶと、すべてに当てはまる曲に絞ります。Rhythm Gtのパートがない曲は、Rhythmの条件では表示しません。")].filter(Boolean));
+  grid.replaceChildren(...ctl.filter(Boolean),...[aooo&&h("p",{class:"note fnote"},"複数の条件を指定すると、すべてを満たす曲を表示します。Rhythm Gtがない曲は、Rhythm Gtのカポで絞り込むと表示されません。")].filter(Boolean));
  }
  const active_=h("div",{class:"active-f"});
  const FLAB={artist:"アーティスト",lyric:"作詞",music:"作曲",key:"登場キー",bpm:"BPM",capo:"カポ",lead:"Lead Gtのカポ",rhythm:"Rhythm Gtのカポ",effect:"特殊エフェクト",release:"収録作品",year:"年",sync:"同期音源"};
@@ -106,7 +106,7 @@ const songList=(key,base,{init,lazy,closed}={})=>{
  
  const head=h("div",{class:"result-head"},cnt,sortSel);
  draw();
- return[h("div",{class:"search-box"},q,h("p",{class:"search-help"},"検索対象：曲名、アーティスト名、収録作品、作詞者、作曲者、キー、BPM。空白で区切ると、すべてを含む曲に絞ります。")),h("div",{class:"search-row"},tabBtn,clear),panel_,active_,head,out];
+ return[h("div",{class:"search-box"},q,h("p",{class:"search-help"},"曲名、アーティスト名、収録作品、作詞・作曲者、キー、BPMで検索できます。複数の言葉を空白で区切ると、すべてに当てはまる曲を表示します。")),h("div",{class:"search-row"},tabBtn,clear),panel_,active_,head,out];
 };
 const capoShort=s=>{const t=c=>c==null?"未確認":c===0?"なし":`${c}`;if(s.artist===U)return t(s.capo);
  if(s.artist!=="Aooo")return"";const l=s.lead,r=s.rhythm,na=s.rhythmNA;if(l==null&&(na||r==null))return"未確認";if(!na&&l===0&&r===0)return"なし";
@@ -114,7 +114,7 @@ const capoShort=s=>{const t=c=>c==null?"未確認":c===0?"なし":`${c}`;if(s.ar
 const tabCell=s=>ext(tabUrl(s),"tab","TAB譜 ↗","tabbtn",`${s.title}のTAB譜をPiascoreで見る${s.tabNote?`（${s.tabNote}）`:""}`)||h("span",{class:"notab"},"TAB未販売");
 const keyChips=s=>s.keys.length+s.effects.length>0&&h("div",{class:"sr-t"},[...s.keys,...s.effects].map(x=>tagLink(x)));
 const songCard=(s,showArtist)=>{
- const uni=s.artist===U,date=uni||s.artist==="Aooo"?(s.fd?`初出 ${s.fd}`:"リリース日未確認・未発売"):s.year&&`${s.year}年`,capo=capoShort(s);
+ const uni=s.artist===U,date=uni||s.artist==="Aooo"?(s.fd?`初出 ${s.fd}`:"発売・配信日未確認"):s.year&&`${s.year}年`,capo=capoShort(s);
  const links=[...s.videos.map(([t,u,l])=>ext(u,"video",(l||"演奏動画")+" ↗","mini",t)),...s.articles.map(([t,u,l])=>ext(u,"article",(l||"解説note")+" ↗","mini",t))].filter(Boolean);
  const spec=(l,v,c)=>h("span",{class:c},v!==""&&v!=null&&[h("i",{},l),String(v)]);
  return h("article",{class:"song-card row"},
@@ -152,7 +152,7 @@ tab(kind="tab"){
  return[...head,table(["曲名",k==="video"?"動画":"記事"],rows)]},
 missing(){return[h("h1",{},"ページがありません"),link("/","トップへ戻る")]}
 };
-const HELD_TEXT="ライブの公演記録・セットリスト・演奏回数の集計は、利用条件と根拠の確認が済んでいないため、現在は掲載していません。演奏がなかったという意味ではありません。";
+const HELD_TEXT="ライブの公演記録、セットリスト、演奏回数は、出典とデータの利用条件を確認中のため掲載していません。";
 const heldPage=(title,text,links)=>[h("nav",{class:"crumb","aria-label":"現在の場所"},link("/","トップ")),h("h1",{},title),note(text),h("div",{class:"song-links"},links.map(([to,t])=>link(to,t)))];
 const HELD_LINKS=[["/unison","UNISON SQUARE GARDENのページ"],["/unison/disco","ディスコグラフィ"],["/unison/media","映像・音源"],["/unison/analysis/music","曲の特徴（BPM・キー・カポ）"],["/unison/method","掲載範囲"]];
 const livePage=()=>heldPage("このページは現在掲載していません",HELD_TEXT,HELD_LINKS);
@@ -161,30 +161,30 @@ pages.analysis=(tab)=>{
  if(tab!=="music")return livePage();
   const bands=[["","119以下",US.filter(s=>s.bpm!=null&&s.bpm<120).length],...[120,140,160,180,200].map(v=>[String(v),v===200?"200〜":`${v}〜`,US.filter(s=>s.bpm!=null&&s.bpm>=v&&(v===200||s.bpm<v+20)).length])];
   const m=(f,pre)=>bars([...count(US,f)].sort((p,q)=>q[1]-p[1]).map(([k,v])=>({l:pre(k)[0],v,on:()=>toList(pre(k)[1])})));
-  return[crumbs(["トップ","/"],[U,"/unison"],["曲の特徴"]),h("h1",{},"曲の特徴（BPM・キー・カポ）"),note("このサイトの楽曲データの曲数です。棒を押すと該当曲の一覧へ移動します。転調曲などはそれぞれに数え、未登録の項目は含みません。"),h("div",{class:"cols"},
+  return[crumbs(["トップ","/"],[U,"/unison"],["曲の特徴"]),h("h1",{},"曲の特徴（BPM・キー・カポ）"),note("掲載曲をBPMやキーなどで集計しています。グラフの棒を選ぶと該当する曲を表示します。複数のキーやエフェクトが登場する曲は、それぞれの項目に数えています。"),h("div",{class:"cols"},
    panel(H2("BPM",`登録 ${US.filter(s=>s.bpm!=null).length}/${US.length}曲`),columns(bands.map(([v,l,n])=>({l,v:n,full:"BPM "+l,on:()=>toList({bpm:v||"100"})})))),
    panel(H2("登場キー"),m(s=>s.keys,k=>[k,{key:k}])),panel(H2("カポ","Leadギター"),m(s=>String(s.capo),k=>[k==="0"?"なし":k+"カポ",{capo:k==="0"?"no":k}])),
    panel(H2("特殊エフェクト",`登録 ${US.filter(s=>s.effects.length).length}曲`),m(s=>s.effects,k=>[k,{effect:k}])),panel(H2("同期音源"),m(s=>s.sync?"yes":"no",k=>[k==="yes"?"あり":"なし",{sync:k}])))];
 };
 pages.method=()=>[crumbs(["トップ","/"],["掲載範囲"]),h("h1",{},"掲載範囲について"),
  panel(H2("掲載しているもの"),h("ul",{class:"points"},["楽曲の一覧と、キー・BPM・カポ・エフェクト・同期音源などの情報","自作TAB譜の販売ページ（Piascore）へのリンク","ディスコグラフィと、公式の商品情報で確認できた収録曲","公式サイト・公式YouTubeの動画へのリンク、自作の演奏動画・解説"].map(t=>h("li",{},t)))),
- panel(H2("現在は掲載していないもの"),h("p",{},HELD_TEXT),h("p",{},"公式作品の収録曲は、その商品に何が入っているかを示すもので、ライブ演奏の回数や記録ではありません。")),
- panel(H2("表示の読み方"),h("p",{},"「未確認」は調べきれていないことを表し、0や「なし」という意味ではありません。登場キーは曲の中に出てくるキーの一覧で、並びの先頭が主なキーとは限りません。"),h("p",{},"初出日は、正式にリリースされた作品の発売日・配信日のうち、確認できた中で最も早い日です。自主制作デモ、限定配布音源、ライブ初演、制作時期は、初出日に使いません。")),
- panel(H2("非公式サイトです"),h("p",{},"ファンが個人で作成している非公式のサイトです。アーティスト本人、所属事務所、レコード会社などの公式関係者とは関係ありません。歌詞、ジャケット画像、記事の本文は掲載していません。"),h("p",{},link("/contribute","情報提供・お問い合わせはこちら")))];
+ panel(H2("現在は掲載していないもの"),h("p",{},HELD_TEXT),h("p",{},"ライブ映像・音源は、公式に発売された作品の収録内容を掲載しています。公演全体のセットリストや演奏回数とは区別しています。")),
+ panel(H2("表示の読み方"),h("p",{},"「未確認」は情報を確認できていない項目です。0や「なし」とは区別しています。登場キーは曲の中で使われるキーの一覧で、先頭が主なキーとは限りません。"),h("p",{},"初出日は、正式に発売・配信された日のうち、確認できた最も早い日です。自主制作デモ、限定配布音源、ライブ初演、制作時期は含めていません。")),
+ panel(H2("非公式サイトです"),h("p",{},"ファンが個人で運営する非公式サイトです。アーティスト本人、所属事務所、レコード会社などとは関係ありません。歌詞、ジャケット画像、他サイトの記事本文は掲載していません。"),h("p",{},link("/contribute","情報提供・お問い合わせはこちら")))];
 const nk=t=>String(t).normalize("NFKC").replace(/\s+/g,"").toLowerCase();
 const releaseIdx=n=>{let i=D.disco.findIndex(w=>w.name===n||w.master===n);if(i<0){const k=nk(n.replace("（配信）",""));i=D.disco.findIndex(w=>nk(w.name).startsWith(k))}return i};
 const tagLink=(text,to,on)=>to?h("a",{href:"#"+to,class:"tg"},text):on?h("button",{type:"button",class:"tg",onclick:on},text):h("span",{class:"tg"},text);
 const tags=a=>a.length?h("span",{class:"tgs"},a):"";
 const dash="—";
 const capoText=c=>c==null?"未確認":c===0?"なし":`${c}カポ`;
-const firstText=s=>s.artist===U||s.artist==="Aooo"?(s.fd||"リリース日未確認・未発売"):(s.year?`${s.year}年`:"未登録");
+const firstText=s=>s.artist===U||s.artist==="Aooo"?(s.fd||"発売・配信日未確認"):(s.year?`${s.year}年`:"未登録");
 const songCapo=s=>s.artist===U?capoText(s.capo):s.artist==="Aooo"?[`Lead ${capoText(s.lead)}`,s.rhythmNA?"":`Rhythm ${capoText(s.rhythm)}`].filter(Boolean).join("・"):dash;
 const relTags=s=>{if(s.artist!==U)return tags(rels(s).map(r=>tagLink(r)));const seen=new Set;if(!(s.rel||[]).length&&s.fw)return tags([tagLink(s.fw)]);return tags((s.rel||[]).filter(r=>!seen.has(r.n)&&seen.add(r.n)).map(r=>{const i=releaseIdx(r.n);return tagLink(r.n.replace("（配信）",""),i>=0?`/unison/disco/${i}`:null)}))};
 
 const byFirst=dir=>(a,b)=>{const x=a.fd||"",y=b.fd||"";if(!x!==!y)return x?-1:1;if(!x)return (b.year??-1)-(a.year??-1)||a.title.localeCompare(b.title,"ja");return x!==y?dir*x.localeCompare(y):(a.fo??99)-(b.fo??99)||(a.fw||"").localeCompare(b.fw||"","ja")||(a.fdisc??9)-(b.fdisc??9)||(a.ftr??999)-(b.ftr??999)||a.title.localeCompare(b.title,"ja")};
 const wide=()=>matchMedia("(min-width:900px)").matches;
 
-const dateRows=s=>[s.first?.src&&["初出日の出典",h("span",{},h("a",{href:s.first.src,target:"_blank",rel:"noopener noreferrer",class:"src"},"出典 ↗"),h("span",{class:"sub-line"},`確度${s.first.conf}`))],s.early&&["その他の収録・記録",h("span",{},s.early.map(x=>h("span",{class:"sub-line"},x)))]].filter(Boolean);
+const dateRows=s=>[s.first?.src&&["初出日の出典",h("span",{},h("a",{href:s.first.src,target:"_blank",rel:"noopener noreferrer",class:"src"},"出典 ↗"),h("span",{class:"sub-line"},`出典の確度：${s.first.conf}`))],s.early&&["その他の収録・記録",h("span",{},s.early.map(x=>h("span",{class:"sub-line"},x)))]].filter(Boolean);
 const kv=(title,rows)=>h("section",{class:"panel"},h("h2",{},title),h("table",{class:"kv"},h("tbody",{},rows.filter(Boolean).map(([k,v])=>h("tr",{},h("th",{scope:"row"},k),h("td",{},v===""||v==null?"未確認":v))))));
 const mvOf=s=>(D.mv||[]).filter(m=>m.sid===s.id);
 const isAlbum=t=>/アルバム|記念盤|B面|ベスト|ミニ/.test(t)&&!/トリビュート/.test(t);
@@ -203,7 +203,7 @@ pages.disco=id=>{
    h("p",{class:"sources"},"出典 ",source(w.official||w.src,"公式・商品情報 ↗"),w.list_src&&[" ",source(w.list_src,"収録曲の出典 ↗")])]}
  const grp=(t,f)=>{const l=D.disco.map((w,i)=>[w,i]).filter(([w])=>f(w.type)).sort((a,b)=>b[0].date.localeCompare(a[0].date));
   return l.length>0&&panel(H2(t,`${l.length}件`),table(["作品名","種別","発売日","曲数"],l.map(([w,i])=>{const n=w.tribute?w.tribute.length:w.ids.length||w.ntracks;return h("tr",{},h("td",{class:"ttl"},link(`/unison/disco/${i}`,w.name)),h("td",{},w.type),h("td",{class:"nw"},w.date||"未確認"),h("td",{class:"n"},n?String(n):""))})))};
- return[h("h1",{},"ディスコグラフィ"),note("新しい順。ジャケット画像は権利確認前のため掲載していません。"),
+ return[h("h1",{},"ディスコグラフィ"),note("発売日の新しい順に掲載しています。ジャケット画像は権利確認が済んでいないため掲載していません。"),
   grp("アルバム・企画盤",isAlbum),grp("シングル・配信",t=>/^(シングル|配信)/.test(t)),grp("ライブ映像作品",t=>t.startsWith("ライブ映像")),grp("トリビュート・参加作品・書籍",t=>/トリビュート|書籍/.test(t)),coverPanel()];
 };
 const coverPanel=()=>panel(H2("公式に発売しているカバー曲",`${D.covers.length}曲`),table(["曲名","原曲アーティスト","原曲の発売日","USG版の発売日","公式音源・映像"],D.covers.map(c=>h("tr",{},h("td",{class:"ttl"},songLink(SONGS[c.sid])),h("td",{},c.orig?(c.origSrc?h("a",{href:c.origSrc,target:"_blank",rel:"noopener noreferrer"},c.orig):c.orig):"未確認",c.note&&h("span",{class:"sub-line"},c.note)),h("td",{class:"nw"},c.origDate||"未確認"),h("td",{class:"nw"},c.verDate||"未確認"),h("td",{},c.official)))));
@@ -211,16 +211,16 @@ const mediumOf=w=>w.kind==="音源"?"CD":/BD/.test(w.title)&&!/DVD/.test(w.title
 const mstate={view:null,dir:-1};
 pages.media=(type="映像",key)=>{
  const m=key!==undefined&&D.media.find(x=>x.key===key);
- if(key!==undefined&&!m)return D.heldMedia.includes(key)?heldPage("この収録ページは現在掲載していません","曲目を公式の商品明細で確認できていないため、掲載を保留しています。",[["/unison/media","映像・音源の一覧"],["/unison/disco","ディスコグラフィ"]]):pages.missing();
+ if(key!==undefined&&!m)return D.heldMedia.includes(key)?heldPage("この収録ページは現在掲載していません","公式の商品情報で曲目を確認できていないため、収録曲は掲載していません。",[["/unison/media","映像・音源の一覧"],["/unison/disco","ディスコグラフィ"]]):pages.missing();
  if(m){
   return[h("div",{class:"crumb"},link(`/unison/media/${m.kind}`,"映像・音源収録")),h("h1",{},mediaTitle(m)),note(`ライブ${m.kind} ・ ${m.released} 発売 ・ ${mediumOf(m)}`),
    MI.has(m.key)&&h("p",{class:"prod-ref"},"収録作品：",link(`/unison/disco/${MI.get(m.key).wi}`,D.disco[MI.get(m.key).wi].name),badges(D.disco[MI.get(m.key).wi]),scope(MI.get(m.key).x,D.disco[MI.get(m.key).wi])&&h("span",{class:"bd"},scope(MI.get(m.key).x,D.disco[MI.get(m.key).wi]))),
-   panel(H2("収録曲"),tracks(m.list,{numbers:m.numbers!==false}),note(m.note||"掲載順は調査時に取得した並びです。ディスク番号・トラック番号は未確認で、ドラムソロなどの曲以外の項目を含みます。")),
+   panel(H2("収録曲"),tracks(m.list,{numbers:m.numbers!==false}),note(m.note||"曲目は調査時に確認できた順に掲載しています。正式なディスク・トラック番号は未確認です。ドラムソロなども含みます。")),
    h("p",{class:"sources"},"出典 ",source(m.src),(m.moreProducts||[]).map(u=>[" ",source(u,"別の版の商品ページ ↗")]),m.product&&[" ",source(m.product,"商品ページ ↗")])]}
  if(!["映像","音源","スタジオ","MV"].includes(type))type="映像";
  const top_=[h("h1",{},"映像・音源"),chips([["映像","ライブ映像"],["音源","ライブ音源"],["スタジオ","スタジオライブ"],["MV","公式MV・公開動画"]],type,v=>go(`/unison/media/${v}`))];
  if(type==="MV"){const l=(D.mv||[]).slice().sort((a,b)=>byFirst(-1)(SONGS[a.sid],SONGS[b.sid]));
-  return[...top_,note(`公式サイトのMOVIEと公式YouTubeの再生リストで確認した動画です（${D.mvChecked}確認）。公開日は公式の情報で確認できたものだけを載せています。ここにないMVが存在しないとは限りません。`),
+  return[...top_,note(`公式サイトと公式YouTubeで確認できた動画です（${D.mvChecked}時点）。公開日は公式情報で確認できたものを掲載しています。`),
    panel(H2("一覧",`${l.length}本・${new Set(l.map(x=>x.sid)).size}曲`),paged(l,x=>table(["曲名","内容","公開日","円盤収録","リンク"],x.map(v=>h("tr",{},h("td",{class:"ttl"},songLink(SONGS[v.sid])),h("td",{},v.kind),h("td",{class:"nw"},v.date||"未確認"),h("td",{},v.discs?.length?v.discs.flatMap(([d,u],n)=>[n?"、":"",h("a",{href:u,target:"_blank",rel:"noopener noreferrer"},d)]):"未確認"),h("td",{},h("a",{href:v.url||v.src,target:"_blank",rel:"noopener noreferrer"},v.url?"動画 ↗":"公式MOVIE ↗"))))),30))]}
  if(type==="スタジオ"){const t=D.disco[D.disco.findIndex(w=>w.tribute)];
   return[...top_,note("スタジオで演奏を収録した公式の音源・映像です。"),
@@ -231,7 +231,7 @@ pages.media=(type="映像",key)=>{
  const l=all.slice().sort((a,b)=>mstate.dir*a.released.localeCompare(b.released)||a.title.localeCompare(b.title,"ja"));
  const sel=h("select",{"aria-label":"並び順",onchange:e=>{mstate.dir=+e.target.value;render()}},[["-1","発売日の新しい順"],["1","発売日の古い順"]].map(([v,t])=>h("option",{value:v},t)));sel.value=String(mstate.dir);
  const cnt=w=>w.list.filter(e=>e[0]!=null).length;
- return[...top_,note("公式の商品明細で曲目を確認できた収録だけを掲載しています。ここにない曲が「ライブ版なし」という意味ではありません。"),
+ return[...top_,note("公式の商品情報で曲目を確認できたライブ映像・音源を掲載しています。全作品・全曲を網羅した一覧ではありません。"),
   h("div",{class:"toolbar"},sel,h("div",{class:"seg",role:"group","aria-label":"表示の切り替え"},[["group","作品ごと"],["table","表"]].map(([v,t])=>h("button",{type:"button","aria-pressed":String(v===view),onclick:()=>{mstate.view=v;render()}},t)))),
   panel(H2("収録内容",`${l.length}件・${byProduct(l).length}作品`),view==="group"?(matchMedia("(max-width:640px)").matches?paged(byProduct(l),x=>productBlocks(x),10,10,type+mstate.dir):productBlocks(byProduct(l))):paged(l,x=>table(["作品・収録内容","内容","媒体","発売日","収録曲数"],x.map(w=>h("tr",{},h("td",{class:"ttl"},link(`/unison/media/${type}/${w.key}`,mediaTitle(w)),D.officialNames[w.key]&&MI.has(w.key)&&h("span",{class:"sub-line"},D.disco[MI.get(w.key).wi].name)),h("td",{},`ライブ${type}`),h("td",{},mediumShort(w)),h("td",{class:"nw"},w.released),h("td",{class:"n"},String(cnt(w)))))),30,0)),
   type==="映像"&&panel(H2("収録曲を確認していない特典映像",`${D.bonusOpen.length}件`),table(["作品・収録内容","発売日","理由"],D.bonusOpen.map(x=>h("tr",{},h("td",{},h("a",{href:x.src,target:"_blank",rel:"noopener noreferrer"},x.title)),h("td",{class:"nw"},x.released),h("td",{},x.why.replace("（青森・横浜公演分は登録済み）",""))))))];
@@ -318,7 +318,7 @@ pages.history=(kind="all")=>{
  return[h("h1",{},"活動史・年表"),chips(TL,kind,v=>go(`/unison/history/${v}`)),h("div",{class:"toolbar"},sel),
   note("古い順。"),
   shown.map(y=>{const l=all.filter(x=>x.d.startsWith(y));return panel(H2(`${y}年`,`${l.length}件`),h("ul",{class:"tl"},l.map(x=>h("li",{class:"k-"+(/^配信/.test(x.tag)?"digital":x.kind)},h("time",{datetime:x.d},md(x.d),x.end&&x.end!==x.d&&h("span",{},`〜${x.end.slice(0,4)===x.d.slice(0,4)?md(x.end):x.end}`)),h("div",{},h("span",{class:"tag k-"+x.kind},x.tag),x.extra.map(c=>h("span",{class:"tag"},c)),x.body)))))}),
-  panel(H2("年ごとの新曲数","棒を押すとその年の曲一覧へ"),note("初出日の年ごとの曲数です（このサイトの登録曲）。"),yc(y=>US.filter(s=>s.fd?.startsWith(String(y))).length,y=>toList({year:String(y)}))),
+  panel(H2("年ごとの新曲数","棒を押すとその年の曲一覧へ"),note("掲載曲を初出年ごとに集計しています。"),yc(y=>US.filter(s=>s.fd?.startsWith(String(y))).length,y=>toList({year:String(y)}))),
   h("p",{class:"sources"},"出典",uniq(D.history.map(e=>e["出典URL"])).map((u,i)=>[" ",source(u,`出典${i+1} ↗`)]))];
 };
 const tip=h("div",{class:"tip",role:"tooltip",hidden:true});document.body.append(tip);
@@ -374,7 +374,7 @@ pages.disco=id=>{
     d.items.map(x=>{const same=x.tracks.length>0&&x.cat==="ライブ音源"&&list.find(y=>y!==x&&y.cat==="ライブ映像"&&sig(y)===sig(x));return h("section",{class:"cont"},
      d.items.length>1&&h("h3",{},contentName(x,w),h("small",{},[x.cat,x.tracks.length?`${x.tracks.length}項目`:""].filter(Boolean).join(" ・ "))),
      same&&note("曲目と曲順は本編映像と同じです。"),
-     x.tracks.length?tracks(x.tracks,{extra:isMain(x),numbers:!guest(x)&&x.numbers!==false}):note(x.held?"曲目は公式の商品明細で確認できていないため、掲載を保留しています。":"曲目の区分はありません。"),
+     x.tracks.length?tracks(x.tracks,{extra:isMain(x),numbers:!guest(x)&&x.numbers!==false}):note(x.held?"公式の商品情報で曲目を確認できていないため、収録曲は掲載していません。":"曲目の個別情報はありません。"),
      w.ordered===false&&x.cat==="スタジオ録音"&&note(guest(x)?"参加曲だけを載せています。作品内の曲順は楽曲ページに表示しています。":"曲順は未確認です（番号は掲載順）。"),
      x.note&&note(x.note),
      h("p",{class:"sources"},st.length>1&&STATUS_NOTE[x.status]&&`${STATUS_NOTE[x.status]} ・ `,x.src&&["出典 ",source(x.src,"開く ↗")],x.key&&MI.has(x.key)&&[" ",link(`/unison/media/${D.media.find(m=>m.key===x.key).kind}/${x.key}`,"映像・音源の詳細 ›")]))}),
@@ -387,7 +387,7 @@ pages.disco=id=>{
    h("tbody",{},groups.flatMap(g=>g.d).map(d=>h("tr",{class:all(d)?null:"add"},h("th",{scope:"row"},h("button",{type:"button",class:"linkbtn",onclick:()=>jump(d)},d.label),h("span",{class:"sub-line"},d.items.length===1?contentName(d.items[0],w):`${d.items.length}件の収録`)),forms.map(f=>{const on=d.forms.includes(f.form);return h("td",{class:on?"on":"off","aria-label":on?"収録":"なし"},on?"●":"–")})))));
  return[h("div",{class:"crumb"},link("/unison/disco","ディスコグラフィ")),h("h1",{},w.name),h("p",{class:"note"},`${relLabel(w)}${w.edition?" ・ "+w.edition:""}`,badges(w)),w.note&&note(w.note),
   panel(H2("発売形態",`${forms.length}形態`),matrix,
-    h("ul",{class:"forms"},forms.map(f=>h("li",{},h("span",{},f.form,f.checked==="未確認"&&h("span",{class:"sub-line"},"個別ページ未確認")),f.src?source(f.src,"商品ページ ↗"):null))),
+    h("ul",{class:"forms"},forms.map(f=>h("li",{},h("span",{},f.form,f.checked==="未確認"&&h("span",{class:"sub-line"},"個別の商品情報は未確認")),f.src?source(f.src,"商品ページ ↗"):null))),
     note("BD版とDVD版は同じ欄にまとめる場合があります。")),
   goods.length>0&&panel(H2("封入特典・グッズ"),h("ul",{class:"forms"},goods.map(f=>h("li",{},h("span",{},h("strong",{},names.get(f.form)),h("span",{class:"sub-line"},f.goods)))))),
   h("div",{class:"disc-tools"},h("h2",{},"収録内容"),openAll(body)),
@@ -437,25 +437,25 @@ const tiles=(...k)=>h("ul",{class:"cards"},k);
 const chipLinks=l=>h("div",{class:"song-links"},l.map(([to,t])=>link(to,t)));
 pages.home=()=>[
  h("div",{class:"hero2"},h("div",{class:"lead"},h("p",{class:"eyebrow"},"非公式・個人運営の音楽ポータル"),h("h1",{class:"brand-title"},"Hatosan Music Lab"),
-  h("p",{class:"lead-text"},"ギターTAB譜の販売を原点に、曲の演奏情報、作品の記録、音楽の研究をまとめるサイトです。UNISON SQUARE GARDENとAoooを中心に扱っています。"),
+  h("p",{class:"lead-text"},"ユニゾンとAoooを中心に、ギターTAB譜や曲ごとのBPM・キー・カポ、収録作品をまとめています。曲の解説や楽曲分析も掲載しています。"),
   h("a",{href:"#/tabs",class:"button cta"},`ギターTAB譜を探す（販売中${tabN(CATALOG)}曲）`)),
  h("div",{class:"hero-search"},quickSearch({key:"home",base:CATALOG,all:{key:"search",to:"/search"},label:"曲名・アーティスト名で探す"}),
  h("p",{class:"more-l"},link("/search",`キー・BPM・カポなどの詳しい条件で探す（全${CATALOG.length}曲）`)))),
  block("アーティストから探す","",tiles(
-  tile("/unison",U,"TAB譜、演奏情報、作品、映像・音源",`${US.length}曲 ・ ギターTAB ${tabN(US)}曲`),
-  tile("/aooo","Aooo","TAB譜と曲の演奏情報",`${AOOO.length}曲 ・ ギターTAB ${tabN(AOOO)}曲`),
+  tile("/unison",U,"TAB譜、BPM・キー・カポ、収録作品・映像",`${US.length}曲 ・ ギターTAB ${tabN(US)}曲`),
+  tile("/aooo","Aooo","TAB譜、BPM・キー・カポ",`${AOOO.length}曲 ・ ギターTAB ${tabN(AOOO)}曲`),
   tile("/others","その他のアーティスト",uniq(OTHERS.map(s=>s.artist)).join("、"),`${OTHERS.length}曲 ・ ギターTAB ${tabN(OTHERS)}曲`))),
  h("div",{class:"home-two"},block("学ぶ・調べる","",tiles(
-  tile("/theory","ギター・音楽理論","基礎理論、ギター実践、発展・探究、楽曲研究の4つの入口",`公開中の解説 ${NOTE_SONGS.length}件`),
-  tile("/research","音楽研究・楽曲分析","キー・BPM・カポ・エフェクトの分布を調べる",`対象：${U}`))),
- block("情報提供・お問い合わせ","",tiles(tile("/contribute","情報を送る・問い合わせる","誤りや不足の指摘、弾き方や解釈の情報、質問、TAB作成のリクエスト")))),
- h("p",{class:"note"},"本サイトは個人が運営する非公式サイトです。アーティスト本人、所属事務所、レコード会社などとは関係ありません。")];
+  tile("/theory","ギター・音楽理論","音楽理論、ギターの弾き方、曲の解説",`公開中の解説 ${NOTE_SONGS.length}件`),
+  tile("/research","音楽研究・楽曲分析","BPM・キー・カポ・エフェクト別の曲数を見る",`対象：${U}`))),
+ block("情報提供・お問い合わせ","",tiles(tile("/contribute","情報提供・お問い合わせ","情報の訂正・追加、ギターの質問、TAB譜のリクエスト")))),
+ h("p",{class:"note"},"ファンが個人で運営する非公式サイトです。")];
 
 const searchPage=(title,key,base,opts,lead)=>[h("h1",{},title),lead&&note(lead),...songList(key,base,opts)];
 pages.search=()=>[crumbs(["トップ","/"],["詳しい条件で探す"]),...searchPage("曲を詳しく探す","search",CATALOG,{},`楽曲一覧の全${CATALOG.length}曲が対象です。`)];
-pages.tabs=()=>[crumbs(["トップ","/"],["TAB譜を探す"]),...searchPage("ギターTAB譜を探す","all",CATALOG,{init:{tab:true}},`販売中のTABは${tabN(CATALOG)}曲です。購入はPiascoreのページで行います。`)];
+pages.tabs=()=>[crumbs(["トップ","/"],["TAB譜を探す"]),...searchPage("ギターTAB譜を探す","all",CATALOG,{init:{tab:true}},`販売中のTABは${tabN(CATALOG)}曲です。Piascoreで購入できます。`)];
 pages.songs=()=>[crumbs(["トップ","/"],[U,"/unison"],["楽曲一覧"]),h("h1",{},"楽曲一覧"),note(`${U}の${US.length}曲`),...songList("unison",US)];
-pages.others=()=>[crumbs(["トップ","/"],["その他のアーティスト"]),h("h1",{},"その他のアーティスト"),note("TAB販売などで扱った曲だけを掲載しています。各アーティストの全曲ではありません。"),...songList("others",OTHERS)];
+pages.others=()=>[crumbs(["トップ","/"],["その他のアーティスト"]),h("h1",{},"その他のアーティスト"),note("TAB譜を作成するなど、これまで扱った曲に限って掲載しています。"),...songList("others",OTHERS)];
 
 
 const artistTop=({name,intro,key,base,play,works,live,analysis,reading,direct})=>{
@@ -464,17 +464,17 @@ const artistTop=({name,intro,key,base,play,works,live,analysis,reading,direct})=
  return[crumbs(["トップ","/"],[name]),h("h1",{},name),note(intro),jumpBar(sec),...sec.map(x=>x[1])];
 };
 pages.unison=()=>artistTop({name:U,intro:"2004年7月結成、2008年7月23日メジャーデビュー。2026年4月に現体制の終了と活動休止が発表されました。",key:"utop",base:US,
- play:tiles(tile("/unison/tab","TAB譜一覧",`ギターTAB ${tabN(US)}曲`),tile("/unison/tab/video","演奏・解説動画",`${US.filter(s=>s.videos.length).length}曲`),tile("/unison/analysis/music","曲の特徴で選ぶ","キー・BPM・カポ・エフェクトの分布")),
+ play:tiles(tile("/unison/tab","TAB譜一覧",`ギターTAB ${tabN(US)}曲`),tile("/unison/tab/video","演奏・解説動画",`${US.filter(s=>s.videos.length).length}曲`),tile("/unison/analysis/music","BPM・キー・カポで探す","キー・BPM・カポ・エフェクトの分布")),
  works:tiles(tile("/unison/disco","ディスコグラフィ","作品ごとの形態・ディスク・曲順"),tile("/unison/media","映像・音源","ライブ映像、ライブ音源、スタジオライブ、MV"),tile("/unison/history","活動史・年表","出来事と発売作品")),
- analysis:tiles(tile("/unison/analysis/music","曲の特徴","キー・BPM・カポ・エフェクトの分布"),tile("/unison/method","掲載範囲","掲載している情報と、していない情報")),
- reading:tiles(tile("/unison/tab/article","曲の解説記事",`公開中 ${US.filter(s=>s.articles.length).length}曲`),tile("/theory","ギター・音楽理論","理論と実践の入口"))});
+ analysis:tiles(tile("/unison/analysis/music","曲の特徴","キー・BPM・カポ・エフェクトの分布"),tile("/unison/method","掲載範囲","掲載中・準備中の情報")),
+ reading:tiles(tile("/unison/tab/article","曲の解説記事",`公開中 ${US.filter(s=>s.articles.length).length}曲`),tile("/theory","ギター・音楽理論","音楽理論とギターの解説"))});
 const aoooWorks=()=>{const g=new Map;AOOO.slice().sort(byFirst(-1)).forEach(s=>{const k=s.fw||"作品未確認";if(!g.has(k))g.set(k,[]);g.get(k).push(s)});
- return[note("このサイトに登録した曲を、初出作品ごとにまとめています。各作品の全収録曲の一覧ではありません。"),
+ return[note("掲載曲を初出作品ごとにまとめています。作品ごとの全収録曲ではありません。"),
   h("div",{class:"works"},[...g].map(([name,l])=>h("details",{class:"work"},h("summary",{},h("span",{class:"pt"},name),h("span",{class:"pm"},[l[0].fd&&`${l[0].fd} 発売・配信`,`${l.length}曲`].filter(Boolean).join(" ・ "))),h("ul",{class:"q-list"},l.map(s=>h("li",{},h("a",{href:`#/song/${s.id}`,class:"q-song"},h("span",{class:"q-t"},s.title)),tabCell(s)))))))]};
 pages.aooo=sub=>{
- if(sub==="songs")return[crumbs(["トップ","/"],["Aooo","/aooo"],["楽曲一覧"]),h("h1",{},"Aooo の楽曲一覧"),...songList("aooosongs",AOOO)];
+ if(sub==="songs")return[crumbs(["トップ","/"],["Aooo","/aooo"],["楽曲一覧"]),h("h1",{},"Aoooの楽曲一覧"),...songList("aooosongs",AOOO)];
  const v=AOOO.filter(s=>s.videos.length);
- return artistTop({name:"Aooo",intro:"楽曲、ギターTAB、Lead Gt・Rhythm Gtのカポを掲載しています。",key:"aooo",base:AOOO,direct:true,
+ return artistTop({name:"Aooo",intro:"曲ごとのBPM・キー、ギターTAB譜、Lead Gt・Rhythm Gtのカポを掲載しています。収録作品の情報は一部のみです。",key:"aooo",base:AOOO,direct:true,
   works:aoooWorks(),
   reading:[v.length>0&&fold(`演奏動画のある曲（${v.length}曲）`,tags(v.map(s=>tagLink(s.title,`/song/${s.id}`)))),soon("解説記事","Aoooの曲の解説記事は、まだありません。")]});
 };
@@ -483,8 +483,8 @@ const toSearch=(preset)=>()=>{saved.search={...preset,show:true,open:true};go("/
 const CATS=[["Ⅰ","基礎理論","音名、音程・度数、スケールとキー、コードの仕組み、コード進行、リズム"],["Ⅱ","ギター実践","指板、フォーム、ボイシング、カポと移調、アンサンブル、耳コピ、アレンジ"],["Ⅲ","発展・探究","響き、特徴的な進行、調性、ギター特有の現象、理論への疑問"],["Ⅳ","楽曲研究","曲ごとの解説、フレーズや進行、演奏の攻略、構成、コラム"]];
 const articleList=()=>h("ul",{class:"index"},NOTE_SONGS.flatMap(s=>s.articles.map(([t,u])=>h("li",{},h("div",{class:"art"},ext(u,"article",t+" ↗"),h("span",{class:"sub-line"},"曲のページ：",songLink(s)))))));
 pages.theory=()=>[crumbs(["トップ","/"],["ギター・音楽理論"]),h("h1",{},"ギター・音楽理論"),note("理論の記事は準備中です。"),
- block("いま読める・使える","",articleList(),h("ul",{class:"cards"},
-  h("li",{},h("button",{type:"button",class:"focus-card as-btn",onclick:toSearch({})},h("strong",{},"キーやカポで曲を選ぶ"),h("span",{},"詳しい条件の検索へ"))),
+ block("公開中の記事・機能","",articleList(),h("ul",{class:"cards"},
+  h("li",{},h("button",{type:"button",class:"focus-card as-btn",onclick:toSearch({})},h("strong",{},"キーやカポで曲を選ぶ"),h("span",{},"BPM・キー・カポなどで検索"))),
   tile("/unison/analysis/music","キー・テンポの分布を見る",`${U}の曲`),
   tile("/unison/tab/video","演奏を見て確かめる","演奏・解説動画のある曲"),
   tile("/contribute","別の解釈や疑問を伝える","情報提供・お問い合わせ"))),
@@ -492,16 +492,16 @@ pages.theory=()=>[crumbs(["トップ","/"],["ギター・音楽理論"]),h("h1",
   fold("扱う予定の内容",h("dl",{class:"def"},CATS.map(([no,t,d])=>h("div",{},h("dt",{},no),h("dd",{},`${t}：${d}`)))))),
  h("p",{class:"more-l"},link("/research","音楽研究・楽曲分析へ ›"))];
 pages.research=()=>[crumbs(["トップ","/"],["音楽研究・楽曲分析"]),h("h1",{},"音楽研究・楽曲分析"),
- note(`公開している分析は${U}の楽曲の特徴が対象です。`),
- block("楽曲の特徴","",tiles(tile("/unison/analysis/music","BPM・キー・カポ・エフェクト","このサイトの楽曲データの分布"))),
- block("読む","",tiles(tile("/unison/method","掲載範囲","掲載している情報と、していない情報"),tile("/theory","ギター・音楽理論","理論と楽曲研究の入口")))];
+ note(`現在はユニゾンの曲を対象に分析しています。`),
+ block("楽曲の特徴","",tiles(tile("/unison/analysis/music","BPM・キー・カポ・エフェクト","掲載曲の集計"))),
+ block("読む","",tiles(tile("/unison/method","掲載範囲","掲載中・準備中の情報"),tile("/theory","ギター・音楽理論","音楽理論と曲の解説")))];
 pages.contribute=()=>[crumbs(["トップ","/"],["情報提供・お問い合わせ"]),h("h1",{},"情報提供・お問い合わせ"),
- note("専門家でなくても、分かる範囲の情報で大丈夫です。"),
+ note("誤りや不足に気付いたら、分かる範囲で教えてください。"),
  h("p",{},ext(FORM_URL,"contact","お問い合わせフォームを開く ↗","button cta")),
- block("送れる内容とフォームの種別","",table(["内容","フォームで選ぶ種別"],[["誤り・不足の指摘、ライブや収録の情報","ポータルサイトの修正・情報提供"],["ギターの弾き方などの質問","ギターに関する質問"],["曲の解説のリクエスト","ギター・楽曲解説のリクエスト"],["TAB譜の作成リクエスト","TAB作成リクエスト"],["音作り、奏法、コードや理論の解釈、その他","その他お問い合わせ"]].map(([a,b])=>h("tr",{},h("td",{},a),h("td",{},b))))),
- block("届いた情報の扱い","",h("ul",{class:"points"},["匿名が基本です。Xのユーザー名は任意です。","サイトに載せるのは、掲載に同意していただいた場合だけです。","ハンドルネームは、希望する方の分だけ載せます。","返信や掲載はお約束できません。","届いた内容が自動で公開されることはありません。","届いた内容の整理にAIを使うことがあります。"].map(t=>h("li",{},t))),
-  h("p",{class:"caution"},"今のフォームには、掲載の同意を選ぶ欄がありません。今のフォームに届いた内容を、そのままサイトに載せることはありません。"),
-  h("p",{class:"note"},"TAB譜・楽譜・歌詞、販売されている教材などの中身、氏名・住所・電話番号・メールアドレスは送らないでください。"))];
+ block("お問い合わせの種類","",table(["内容","フォームで選ぶ種別"],[["誤り・不足の指摘、ライブや収録の情報","ポータルサイトの修正・情報提供"],["ギターの弾き方などの質問","ギターに関する質問"],["曲の解説のリクエスト","ギター・楽曲解説のリクエスト"],["TAB譜の作成リクエスト","TAB作成リクエスト"],["音作り、奏法、コードや理論の解釈、その他","その他お問い合わせ"]].map(([a,b])=>h("tr",{},h("td",{},a),h("td",{},b))))),
+ block("届いた情報の扱い","",h("ul",{class:"points"},["匿名で送れます。Xのユーザー名は任意です。","情報は、掲載に同意いただいた場合に限って掲載します。","ハンドルネームは希望される場合のみ掲載します。","内容によっては返信や掲載ができない場合があります。","届いた内容が自動で公開されることはありません。","届いた内容の整理にAIを使うことがあります。"].map(t=>h("li",{},t))),
+  h("p",{class:"caution"},"現在のフォームでは掲載への同意を受け付けていません。送信された内容をそのままサイトに掲載することはありません。"),
+  h("p",{class:"note"},"TAB譜・楽譜・歌詞・市販教材の内容や、氏名・住所・電話番号・メールアドレスなどの個人情報は送らないでください。"))];
 
 
 pages.song=id=>{
@@ -527,21 +527,21 @@ pages.song=id=>{
  const rowsM=uni?[...mvs,...media,...(D.studio||[]).filter(x=>x.songs.includes(s.id)),...(trib?[trib]:[])]:[];
  const rows=[...creditRows,
   base&&["原曲のページ",h("span",{},"別アレンジ版です。原曲：",songLink(base))],
-  (uni||aooo)&&["初出リリース日",s.fd||"リリース日未確認・未発売"],s.fw&&["初出作品",s.fw],...(uni||aooo?dateRows(s):[]),
+  (uni||aooo)&&["初出日",s.fd||"発売・配信日未確認"],s.fw&&["初出作品",s.fw],...(uni||aooo?dateRows(s):[]),
   s.dig&&["配信開始日",h("span",{},h("a",{href:s.dig.src,target:"_blank",rel:"noopener noreferrer"},s.dig.date),h("span",{class:"sub-line"},s.dig.note))],s.cdDate&&["CD収録日（確認分）",s.cdDate],s.ftr&&["作品内の曲順",`${s.ftr}曲目${s.ftrNote?`（${s.ftrNote}）`:""}`],
-  uni&&["シングル・配信",singles.length?tags(singles):"収録なし（確認した範囲）"],uni&&["アルバム等",albums.length?tags(albums):"収録なし（確認した範囲）"],
+  uni&&["シングル・配信",singles.length?tags(singles):"該当する収録作品は未確認"],uni&&["アルバム等",albums.length?tags(albums):"該当する収録作品は未確認"],
   !uni&&["収録作品",relTags(s)||"未登録"],!uni&&s.year&&["リリース年",String(s.year)],
   uni&&s.versions.length>0&&["別バージョン",s.versions.map(v=>h("div",{},`${v[0]}（${v[1]}）${v[2]}`))],
   s.cover&&["原曲",`${s.cover.artist}「${s.cover.title}」${s.cover.date?` ${s.cover.date} 発売`:""}`],uni&&s.cover&&["USG版の発売日",s.fd],
   s.tribute&&["トリビュート",tags([tagLink(D.disco.find(w=>w.tribute).name,`/unison/disco/${D.disco.findIndex(w=>w.tribute)}`)])],
-  uni&&!rowsM.length&&["公式の映像・音源","収録・公式MVは確認できていません"]].filter(Boolean);
+  uni&&!rowsM.length&&["公式の映像・音源","公式の収録作品・MVは未確認"]].filter(Boolean);
  const basic=rows.length>0&&kv("基本情報",rows);
  const gRows=[["基準BPM",s.bpm!=null?String(s.bpm):"未確認"],["登場キー",s.keys.length?tags(s.keys.map(k=>tagLink(k,null,preset({key:k})))):"未確認"],
-  ...(uni||aooo?capoRows:[["カポ","掲載対象外（USG・Aoooのみ掲載）"]]),["特殊エフェクト",s.effects.length?tags(s.effects.map(e=>tagLink(e,null,preset({effect:e})))):"登録なし"],uni&&["同期音源",s.sync?"あり":"なし"],s.tabPart&&["TABの収録パート",s.tabPart]].filter(Boolean);
+  ...(uni||aooo?capoRows:[["カポ","掲載対象外（ユニゾン・Aoooのみ）"]]),["特殊エフェクト",s.effects.length?tags(s.effects.map(e=>tagLink(e,null,preset({effect:e})))):"登録なし"],uni&&["同期音源",s.sync?"あり":"なし"],s.tabPart&&["TABの収録パート",s.tabPart]].filter(Boolean);
  let guitar=gRows.length>0&&kv("ギター情報",gRows);
- if(guitar&&(uni||aooo))guitar.append(h("p",{class:"legend"},aooo?"「なし」はカポを使わない、「未確認」は調べきれていない、「該当なし」はそのパートがないことを表します。":"「なし」はカポを使わない、「未確認」は調べきれていないことを表します。"));
+ if(guitar&&(uni||aooo))guitar.append(h("p",{class:"legend"},aooo?"カポを使わない曲は「なし」、使用状況が分からない曲は「未確認」、そのパートがない曲は「該当なし」と表示します。":"カポを使わない曲は「なし」、使用状況が分からない曲は「未確認」と表示します。"));
  let mediaP=null;
- if(rowsM.length){const m=songMedia(s,mvs,media,trib);mediaP=panel(H2("公式の映像・音源",`${rowsM.length}件`),rowsM.length>6?fold(`一覧を開く（${rowsM.length}件）`,m):m,!mvs.some(x=>x.kind==="MV"||x.kind==="MV（Short）")&&note("公式MVは未確認です（公式サイトのMOVIEと公式YouTubeの再生リストを確認）。"))}
+ if(rowsM.length){const m=songMedia(s,mvs,media,trib);mediaP=panel(H2("公式の映像・音源",`${rowsM.length}件`),rowsM.length>6?fold(`一覧を開く（${rowsM.length}件）`,m):m,!mvs.some(x=>x.kind==="MV"||x.kind==="MV（Short）")&&note("公式サイト・公式YouTubeで確認できたMVはありません。"))}
  const by=new Map;let n=0;Object.entries(D.discset||{}).forEach(([wi,l])=>l.forEach(x=>{if(x.tracks.some(t=>t[0]===s.id)){if(!by.has(+wi))by.set(+wi,[]);by.get(+wi).push(x);n++}}));
  let discs=null;
  if(n){const works=[...by.keys()].sort((a,b)=>order.dir*D.disco[a].date.localeCompare(D.disco[b].date));
