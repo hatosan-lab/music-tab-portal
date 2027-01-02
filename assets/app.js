@@ -463,11 +463,15 @@ const artistTop=({name,intro,key,base,play,works,live,analysis,reading,direct})=
  const sec=[play&&["演奏",block("演奏する人向け","",play)],["一覧",list],["作品",block("作品","",works)],live&&["ライブ",block("ライブ","",live)],analysis&&["分析",block("分析","",analysis)],["解説",block("関連解説","",reading)]].filter(Boolean);
  return[crumbs(["トップ","/"],[name]),h("h1",{},name),note(intro),jumpBar(sec),...sec.map(x=>x[1])];
 };
-pages.unison=()=>artistTop({name:U,intro:"2004年7月結成、2008年7月23日メジャーデビュー。2026年4月に現体制の終了と活動休止が発表されました。",key:"utop",base:US,
+pages.unison=()=>{const sections=artistTop({name:U,intro:"2004年7月結成、2008年7月23日メジャーデビュー。2026年7月から活動を休止し、2027年1月1日に斎藤宏介と田淵智也の2人で活動を再開すると発表しました。",key:"utop",base:US,
  play:tiles(tile("/unison/tab","TAB譜一覧",`ギターTAB ${tabN(US)}曲`),tile("/unison/tab/video","演奏・解説動画",`${US.filter(s=>s.videos.length).length}曲`),tile("/unison/analysis/music","BPM・キー・カポで探す","キー・BPM・カポ・エフェクトの分布")),
  works:tiles(tile("/unison/disco","ディスコグラフィ","作品ごとの形態・ディスク・曲順"),tile("/unison/media","映像・音源","ライブ映像、ライブ音源、スタジオライブ、MV"),tile("/unison/history","活動史・年表","出来事と発売作品")),
  analysis:tiles(tile("/unison/analysis/music","曲の特徴","キー・BPM・カポ・エフェクトの分布"),tile("/unison/method","掲載範囲","掲載中・準備中の情報")),
  reading:tiles(tile("/unison/tab/article","曲の解説記事",`公開中 ${US.filter(s=>s.articles.length).length}曲`),tile("/theory","ギター・音楽理論","音楽理論とギターの解説"))});
+ const r=D.restart2027;
+ sections.splice(3,0,panel(H2("活動再開・2027年のライブ予定"),h("p",{},"再始動後初のライブは、3月に開催予定の対バンツアーです。"),h("h3",{},r.タイトル),table(["公演日","会場","共演"],r.予定.map(e=>h("tr",{},h("td",{},md(e.日)),h("td",{},e.会場),h("td",{},e.共演)))),note("2027年1月1日発表。日程は変更される場合があります。"),h("p",{},source(r.発表URL,"再始動のお知らせ（公式）"),"　",source(r.特設URL,"ライブ詳細（公式特設サイト）"))));
+ return sections;};
+
 const aoooWorks=()=>{const g=new Map;AOOO.slice().sort(byFirst(-1)).forEach(s=>{const k=s.fw||"作品未確認";if(!g.has(k))g.set(k,[]);g.get(k).push(s)});
  return[note("掲載曲を初出作品ごとにまとめています。作品ごとの全収録曲ではありません。"),
   h("div",{class:"works"},[...g].map(([name,l])=>h("details",{class:"work"},h("summary",{},h("span",{class:"pt"},name),h("span",{class:"pm"},[l[0].fd&&`${l[0].fd} 発売・配信`,`${l.length}曲`].filter(Boolean).join(" ・ "))),h("ul",{class:"q-list"},l.map(s=>h("li",{},h("a",{href:`#/song/${s.id}`,class:"q-song"},h("span",{class:"q-t"},s.title)),tabCell(s)))))))]};
